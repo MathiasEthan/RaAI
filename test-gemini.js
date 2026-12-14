@@ -1,12 +1,15 @@
 // Test script to debug Gemini API issues
 require('dotenv').config();
 
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash-latest:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
 
 async function testGeminiAPI() {
   try {
-    console.log('API Key loaded:', !!process.env.GEMINI_API_KEY);
-    console.log('API Key length:', process.env.GEMINI_API_KEY?.length);
+    const apiKey = (process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY || '').trim();
+    console.log('API Key loaded:', !!apiKey);
+    if (!apiKey) {
+      throw new Error('GOOGLE_API_KEY is not set');
+    }
     
     const requestBody = {
       contents: [{
@@ -22,13 +25,11 @@ async function testGeminiAPI() {
       }
     };
 
-    console.log('Request URL:', `${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY?.slice(0, 10)}...`);
-    console.log('Request body:', JSON.stringify(requestBody, null, 2));
-
-    const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
+    const response = await fetch(GEMINI_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify(requestBody)
     });

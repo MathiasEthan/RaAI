@@ -27,17 +27,34 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Get Gemini API Key from environment
+# Get Google/Gemini API Key from environment (prefer GOOGLE_API_KEY)
 GEMINI_MODELS = [
-    "gemini-2.0-flash",
-    "gemini-1.5-flash",
+    m for m in [
+        os.getenv("GEMINI_MODEL", "").strip(),
+        "gemini-flash-latest",
+        "gemini-3.8-flash",
+        "gemini-3.5-flash-lite",
+    ]
+    if m
 ]
+
+
+def _get_api_key() -> str:
+    return (os.getenv("GOOGLE_API_KEY") or os.getenv("GEMINI_API_KEY") or "").strip()
 
 
 def _post_gemini(model: str, api_key: str, prompt: str) -> str | None:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     payload = {"contents": [{"parts": [{"text": prompt}]}]}
-    response = requests.post(f"{url}?key={api_key}", json=payload, timeout=10)
+    response = requests.post(
+        url,
+        headers={
+            "Content-Type": "application/json",
+            "x-goog-api-key": api_key,
+        },
+        json=payload,
+        timeout=10,
+    )
     if response.status_code == 200:
         data = response.json()
         return data["candidates"][0]["content"]["parts"][0]["text"]
@@ -46,7 +63,7 @@ def _post_gemini(model: str, api_key: str, prompt: str) -> str | None:
 
 async def call_gemini(prompt: str):
     """Call Gemini API for real AI responses"""
-    api_key = os.getenv("GEMINI_API_KEY", "")
+    api_key = _get_api_key()
     if not api_key:
         return "Mock response: I'm here to help you with your emotional wellness journey."
 
@@ -69,7 +86,7 @@ async def health():
     return {
         "status": "ok",
         "retriever_ready": True,
-        "ai_enabled": bool(os.getenv("GEMINI_API_KEY", "")),
+        "ai_enabled": bool(_get_api_key()),
     }
 
 @app.get("/analytics/checkin/questions")

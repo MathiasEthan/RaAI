@@ -58,7 +58,7 @@ class ModelLoader:
 
         if provider == "google":
             llm = ChatGoogleGenerativeAI(
-                model = model_name,  # Will use gemini-2.0-flash-exp
+                model = model_name,  # Configured in config.yaml (gemini-flash-latest)
                 temperature = temperature,
                 max_output_tokens = max_tokens
             )

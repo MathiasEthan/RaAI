@@ -1,5 +1,5 @@
 // Gemini API service using direct HTTP calls
-const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
+const GEMINI_API_URL = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent';
 
 interface GeminiResponse {
   candidates: Array<{
@@ -23,6 +23,11 @@ interface GeminiResponse {
  */
 export async function generateText(prompt: string): Promise<string> {
   try {
+    const apiKey = (process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY)?.trim();
+    if (!apiKey) {
+      throw new Error('GOOGLE_API_KEY is not configured');
+    }
+
     const requestBody = {
       contents: [{
         parts: [{
@@ -31,12 +36,11 @@ export async function generateText(prompt: string): Promise<string> {
       }]
     };
 
-    console.log('Making request to Gemini API...');
-
-    const response = await fetch(`${GEMINI_API_URL}?key=${process.env.GEMINI_API_KEY}`, {
+    const response = await fetch(GEMINI_API_URL, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
       },
       body: JSON.stringify(requestBody)
     });

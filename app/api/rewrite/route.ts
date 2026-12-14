@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 const GEMINI_MODELS = [
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent',
-  'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.0-pro:generateContent'
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent',
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent',
+  'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent'
 ];
 
+function getGoogleApiKey(): string | undefined {
+  return (process.env.GOOGLE_API_KEY || process.env.GEMINI_API_KEY)?.trim() || undefined;
+}
+
 async function callGeminiWithRetry(prompt: string, maxRetries = 3): Promise<string> {
+  const apiKey = getGoogleApiKey();
+  if (!apiKey) {
+    throw new Error('GOOGLE_API_KEY is not configured');
+  }
+
   let lastError: Error | unknown;
 
   for (let modelIndex = 0; modelIndex < GEMINI_MODELS.length; modelIndex++) {
@@ -23,10 +33,11 @@ async function callGeminiWithRetry(prompt: string, maxRetries = 3): Promise<stri
           }]
         };
 
-        const response = await fetch(`${apiUrl}?key=${process.env.GEMINI_API_KEY}`, {
+        const response = await fetch(apiUrl, {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
           },
           body: JSON.stringify(requestBody)
         });
@@ -39,26 +50,33 @@ async function callGeminiWithRetry(prompt: string, maxRetries = 3): Promise<stri
           return data.candidates?.[0]?.content?.parts?.[0]?.text || 'No response generated';
         }
 
-        // If overloaded, try next attempt or next model
-        if (data.error?.message?.includes('overloaded') || response.status === 503) {
-          console.log(`Model ${modelIndex + 1} is overloaded, attempt ${attempt}/${maxRetries}`);
-          lastError = data.error;
+        // If overloaded or rate limited, retry or fall back to next model
+        if (data.error?.message?.includes('overloaded') || response.status === 503 || response.status === 429) {
+          console.log(`Model ${modelIndex + 1} unavailable (${response.status}), attempt ${attempt}/${maxRetries}`);
+          lastError = new Error(data.error?.message || `HTTP ${response.status}`);
           
-          // Wait before retry (exponential backoff)
           if (attempt < maxRetries) {
             await new Promise(resolve => setTimeout(resolve, Math.pow(2, attempt) * 1000));
             continue;
           }
-          // If max retries reached, try next model
           break;
         }
 
-        // For other errors, throw immediately
+        // If model ID is unavailable/not found, try next fallback model immediately
+        if (response.status === 404) {
+          lastError = new Error(data.error?.message || `HTTP ${response.status}`);
+          break;
+        }
+
+        // For other errors (e.g. invalid API key), throw immediately
         throw new Error(data.error?.message || `HTTP ${response.status}`);
 
       } catch (error) {
         console.error(`Error with model ${modelIndex + 1}, attempt ${attempt}:`, error);
         lastError = error;
+        if (error instanceof Error && error.message.toLowerCase().includes('api key')) {
+          throw error;
+        }
         
         // Wait before retry
         if (attempt < maxRetries) {
