@@ -18,6 +18,7 @@ const SidebarTrigger = React.forwardRef<HTMLButtonElement, SidebarTriggerProps>(
       {...props}
     >
       <svg
+        aria-hidden="true"
         width="15"
         height="15"
         viewBox="0 0 15 15"

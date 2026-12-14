@@ -15,6 +15,8 @@ import {
 import {
   ChartConfig,
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart"
@@ -32,8 +34,18 @@ import {
 
 export const description = "An interactive area chart"
 
-// Dummy data with card titles
 const chartData = [
+  { date: "2024-03-15", predict: 105, annotate: 160, review: 120, train: 75, analyze: 55 },
+  { date: "2024-03-22", predict: 112, annotate: 168, review: 128, train: 78, analyze: 58 },
+  { date: "2024-03-29", predict: 118, annotate: 174, review: 132, train: 82, analyze: 62 },
+  { date: "2024-04-05", predict: 122, annotate: 180, review: 138, train: 85, analyze: 64 },
+  { date: "2024-04-12", predict: 128, annotate: 185, review: 142, train: 90, analyze: 68 },
+  { date: "2024-04-19", predict: 135, annotate: 178, review: 148, train: 94, analyze: 72 },
+  { date: "2024-04-26", predict: 142, annotate: 192, review: 150, train: 98, analyze: 75 },
+  { date: "2024-05-03", predict: 148, annotate: 195, review: 145, train: 102, analyze: 78 },
+  { date: "2024-05-10", predict: 155, annotate: 200, review: 152, train: 106, analyze: 80 },
+  { date: "2024-05-17", predict: 160, annotate: 205, review: 158, train: 110, analyze: 84 },
+  { date: "2024-05-24", predict: 152, annotate: 198, review: 162, train: 115, analyze: 88 },
   { date: "2024-06-01", predict: 120, annotate: 200, review: 150, train: 80, analyze: 60 },
   { date: "2024-06-02", predict: 140, annotate: 180, review: 170, train: 90, analyze: 70 },
   { date: "2024-06-03", predict: 160, annotate: 210, review: 130, train: 100, analyze: 80 },
@@ -48,11 +60,11 @@ const chartData = [
 
 // Chart config with card titles
 const chartConfig = {
-  predict: { label: "Self Awareness", color: "#6366f1" },
-  annotate: { label: "Self Regulation", color: "#f59e42" },
-  review: { label: "Motivation", color: "#10b981" },
-  train: { label: "Empathy", color: "#ef4444" },
-  analyze: { label: "Empathy", color: "#f472b6" },
+  predict: { label: "Self Awareness", color: "var(--chart-1)" },
+  annotate: { label: "Self Regulation", color: "var(--chart-2)" },
+  review: { label: "Motivation", color: "var(--chart-3)" },
+  train: { label: "Empathy", color: "var(--chart-4)" },
+  analyze: { label: "Social Skills", color: "var(--chart-5)" },
 } satisfies ChartConfig
 
 export function ChartAreaInteractive() {
@@ -65,8 +77,25 @@ export function ChartAreaInteractive() {
     }
   }, [isMobile])
 
-  // Adjust filtering for new dummy data (last 7 days)
-  const filteredData = chartData
+  const filteredData = React.useMemo(() => {
+    const referenceDate = new Date("2024-06-10")
+    let daysToSubtract = 90
+    if (timeRange === "30d") {
+      daysToSubtract = 30
+    } else if (timeRange === "7d") {
+      daysToSubtract = 7
+    }
+    const startDate = new Date(referenceDate)
+    startDate.setDate(startDate.getDate() - daysToSubtract)
+    return chartData.filter((item) => new Date(item.date) >= startDate)
+  }, [timeRange])
+
+  const rangeLabel =
+    timeRange === "7d"
+      ? "last 7 days"
+      : timeRange === "30d"
+        ? "last 30 days"
+        : "last 3 months"
 
   return (
     <Card className="@container/card">
@@ -74,15 +103,17 @@ export function ChartAreaInteractive() {
         <CardTitle>Your Growth</CardTitle>
         <CardDescription>
           <span className="hidden @[540px]/card:block">
-            Total for the last 3 months
+            Trends for the {rangeLabel}
           </span>
-          <span className="@[540px]/card:hidden">Last 3 months</span>
+          <span className="@[540px]/card:hidden capitalize">{rangeLabel}</span>
         </CardDescription>
         <CardAction>
           <ToggleGroup
             type="single"
             value={timeRange}
-            onValueChange={setTimeRange}
+            onValueChange={(value) => {
+              if (value) setTimeRange(value)
+            }}
             variant="outline"
             className="hidden *:data-[slot=toggle-group-item]:!px-4 @[767px]/card:flex"
           >
@@ -120,24 +151,24 @@ export function ChartAreaInteractive() {
           <AreaChart data={filteredData}>
             <defs>
               <linearGradient id="fillPredict" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#6366f1" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#6366f1" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="var(--chart-1)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.1} />
               </linearGradient>
               <linearGradient id="fillAnnotate" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f59e42" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#f59e42" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="var(--chart-2)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--chart-2)" stopOpacity={0.1} />
               </linearGradient>
               <linearGradient id="fillReview" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#10b981" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#10b981" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="var(--chart-3)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--chart-3)" stopOpacity={0.1} />
               </linearGradient>
               <linearGradient id="fillTrain" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#ef4444" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="var(--chart-4)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--chart-4)" stopOpacity={0.1} />
               </linearGradient>
               <linearGradient id="fillAnalyze" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#f472b6" stopOpacity={0.8} />
-                <stop offset="95%" stopColor="#f472b6" stopOpacity={0.1} />
+                <stop offset="5%" stopColor="var(--chart-5)" stopOpacity={0.8} />
+                <stop offset="95%" stopColor="var(--chart-5)" stopOpacity={0.1} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} />
@@ -173,36 +204,39 @@ export function ChartAreaInteractive() {
               dataKey="predict"
               type="natural"
               fill="url(#fillPredict)"
-              stroke="#6366f1"
+              stroke="var(--chart-1)"
               stackId="a"
             />
             <Area
               dataKey="annotate"
               type="natural"
               fill="url(#fillAnnotate)"
-              stroke="#f59e42"
+              stroke="var(--chart-2)"
               stackId="a"
             />
             <Area
               dataKey="review"
               type="natural"
               fill="url(#fillReview)"
-              stroke="#10b981"
+              stroke="var(--chart-3)"
               stackId="a"
             />
             <Area
               dataKey="train"
               type="natural"
               fill="url(#fillTrain)"
-              stroke="#ef4444"
+              stroke="var(--chart-4)"
               stackId="a"
             />
             <Area
               dataKey="analyze"
               type="natural"
               fill="url(#fillAnalyze)"
-              stroke="#f472b6"
+              stroke="var(--chart-5)"
               stackId="a"
+            />
+            <ChartLegend
+              content={<ChartLegendContent className="flex-wrap gap-y-2" />}
             />
           </AreaChart>
         </ChartContainer>

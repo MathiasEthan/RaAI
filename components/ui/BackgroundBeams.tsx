@@ -1,6 +1,6 @@
 "use client";
 import React, { useEffect, useState, useRef } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
 import { twMerge } from "tailwind-merge";
 
 const cn = (...classNames: (string | undefined)[]) => {
@@ -14,6 +14,7 @@ export const BackgroundBeams = ({
 }) => {
   const [paths, setPaths] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     const generatePaths = () => {
@@ -45,12 +46,14 @@ export const BackgroundBeams = ({
   return (
     <div
       ref={containerRef}
+      aria-hidden="true"
       className={cn(
         "h-full w-full absolute inset-0 z-0 overflow-hidden",
         className
       )}
     >
       <svg
+        aria-hidden="true"
         className="absolute inset-0 w-full h-full pointer-events-none"
         xmlns="http://www.w3.org/2000/svg"
         fill="none"
@@ -61,17 +64,21 @@ export const BackgroundBeams = ({
             key={index}
             d={d}
             strokeWidth="0.5"
-            stroke="rgba(255, 255, 255, 0.1)"
-            initial={{ pathLength: 0 }}
-            animate={{
-              pathLength: 1,
-              transition: {
-                duration: Math.random() * 10 + 5,
-                ease: "easeInOut",
-                repeat: Infinity,
-                repeatType: "reverse",
-              },
-            }}
+            stroke="var(--color-beam-stroke)"
+            initial={prefersReducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+            animate={
+              prefersReducedMotion
+                ? { pathLength: 1 }
+                : {
+                    pathLength: 1,
+                    transition: {
+                      duration: 8 + (index % 7),
+                      ease: "easeInOut",
+                      repeat: Infinity,
+                      repeatType: "reverse",
+                    },
+                  }
+            }
           />
         ))}
       </svg>

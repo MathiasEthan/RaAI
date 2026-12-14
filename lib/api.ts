@@ -278,6 +278,25 @@ class ApiClient {
     }
   }
 
+  async chatMood(message: string, sessionId: string = 'mood_chat_session') {
+    try {
+      return await this.request('/chat/mood', {
+        method: 'POST',
+        body: JSON.stringify({
+          message,
+          session_id: sessionId,
+        }),
+      });
+    } catch {
+      return {
+        response:
+          "I'm having trouble connecting right now, but I want you to know that your feelings matter and support is available.",
+        session_id: sessionId,
+        offline: true,
+      };
+    }
+  }
+
   async safetyCheck(text: string) {
     try {
       return await this.request('/ai/safety-check', {

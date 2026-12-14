@@ -1,4 +1,7 @@
+'use client';
+
 import { useEffect, useState } from 'react';
+import { IconAlertTriangle, IconRefresh } from '@tabler/icons-react';
 import { apiClient } from '@/lib/api';
 
 export default function ConnectionStatus() {
@@ -22,11 +25,21 @@ export default function ConnectionStatus() {
   if (backendStatus === 'online') return null; // Only show when there's an issue
 
   return (
-    <div className="fixed top-4 right-4 z-50 bg-yellow-100 dark:bg-yellow-900 border border-yellow-400 text-yellow-700 dark:text-yellow-300 px-3 py-2 rounded-lg text-sm">
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed top-4 right-4 z-50 flex items-center gap-2 bg-warning border border-warning-border text-warning-foreground px-3 py-2 rounded-lg text-sm"
+    >
       {backendStatus === 'checking' ? (
-        '🔄 Checking connection...'
+        <>
+          <IconRefresh aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+          <span>Checking connection…</span>
+        </>
       ) : (
-        '⚠️ Offline mode - data saved locally'
+        <>
+          <IconAlertTriangle aria-hidden="true" className="h-4 w-4" />
+          <span>Offline mode: data saved locally</span>
+        </>
       )}
     </div>
   );

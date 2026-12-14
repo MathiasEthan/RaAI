@@ -3,8 +3,7 @@ import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TextGenerateEffect } from "@/components/ui/text-generate-effect";
-import { PenTool } from "lucide-react";
+import { IconCheck, IconCopy, IconPencil } from "@tabler/icons-react";
 
 function CollabRewriter() {
   const [inputText, setInputText] = useState("");
@@ -12,13 +11,15 @@ function CollabRewriter() {
   const [isRewriting, setIsRewriting] = useState(false);
   const [error, setError] = useState("");
   const [showResult, setShowResult] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleRewrite = async () => {
-    if (!inputText.trim()) return;
+    if (!inputText.trim() || isRewriting) return;
     
     setIsRewriting(true);
     setError("");
     setShowResult(false);
+    setCopied(false);
   
     try {
       const response = await fetch('/api/rewrite', {
@@ -48,118 +49,165 @@ function CollabRewriter() {
     }
   };
 
+  const handleCopy = async () => {
+    if (!rewrittenText) return;
+    try {
+      await navigator.clipboard.writeText(rewrittenText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard may be unavailable in insecure contexts
+    }
+  };
+
+  const handleClear = () => {
+    setInputText("");
+    setRewrittenText("");
+    setShowResult(false);
+    setError("");
+    setCopied(false);
+  };
+
   return (
-    <div className="min-h-screen bg-background p-4">
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="w-full max-w-5xl space-y-8">
-          {/* Header */}
-          <div className="text-center space-y-4">
-            <div className="flex items-center justify-center space-x-3 mb-6">
-              <PenTool className="h-8 w-8 text-primary" />
-              <h1 className="text-4xl font-bold text-foreground">Collab Rewriter</h1>
-            </div>
-            <TextGenerateEffect 
-              words="Transform your text with AI-powered rewriting. Enter your content below and watch it become more engaging and polished."
-            />
-          </div>
-
-          {/* Main Content */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Input Section */}
-            <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-xl font-semibold text-card-foreground flex items-center space-x-2">
-                  <span>Original Text</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="text-input" className="text-sm font-medium text-muted-foreground">
-                    Enter your text here
-                  </Label>
-                  <textarea
-                    id="text-input"
-                    className="w-full min-h-[400px] p-4 border border-input bg-background rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent text-foreground placeholder:text-muted-foreground transition-colors"
-                    placeholder="Paste or type the text you want to rewrite here..."
-                    value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
-                  />
-                </div>
-                
-                <div className="flex justify-center pt-4">
-                  <Button
-                    onClick={handleRewrite}
-                    disabled={!inputText.trim() || isRewriting}
-                    size="lg"
-                    className="px-8 py-3 text-lg font-medium bg-primary hover:bg-primary/90 text-primary-foreground transition-colors"
-                  >
-                    {isRewriting ? (
-                      <>
-                        <div className="animate-spin h-5 w-5 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full" />
-                        Rewriting...
-                      </>
-                    ) : (
-                      <>
-                        <PenTool className="h-5 w-5 mr-2" />
-                        Rewrite
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Output Section */}
-            <Card className="border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-xl font-semibold text-card-foreground">
-                  Rewritten Text
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {error && (
-                  <div className="p-4 border border-destructive/20 bg-destructive/10 rounded-lg text-destructive text-sm">
-                    {error}
-                  </div>
-                )}
-
-                {showResult && rewrittenText && (
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium text-muted-foreground">
-                      AI-Enhanced Version
-                    </Label>
-                    <div className="p-4 border border-primary/20 bg-primary/5 rounded-lg min-h-[400px]">
-                      <TextGenerateEffect 
-                        words={rewrittenText}
-                        className="text-foreground leading-relaxed"
-                      />
-                    </div>
-                  </div>
-                )}
-
-                {!showResult && !error && !isRewriting && (
-                  <div className="flex items-center justify-center min-h-[400px] text-muted-foreground">
-                    <div className="text-center space-y-2">
-                      <PenTool className="h-12 w-12 mx-auto opacity-50" />
-                      <p>Your rewritten text will appear here</p>
-                    </div>
-                  </div>
-                )}
-
-                {isRewriting && (
-                  <div className="flex items-center justify-center min-h-[400px] text-muted-foreground">
-                    <div className="text-center space-y-4">
-                      <div className="animate-spin h-8 w-8 mx-auto border-2 border-primary border-t-transparent rounded-full" />
-                      <p>AI is rewriting your text...</p>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+    <main className="container mx-auto px-4 py-8 max-w-5xl space-y-8">
+      {/* Header */}
+      <div className="text-center space-y-3">
+        <div className="flex items-center justify-center space-x-3">
+          <IconPencil aria-hidden="true" className="h-8 w-8 text-primary" />
+          <h1 className="text-3xl sm:text-4xl font-bold text-foreground">Collab Rewriter</h1>
         </div>
+        <p className="text-muted-foreground max-w-2xl mx-auto">
+          Transform your text with AI-powered rewriting for clearer, more empathetic communication.
+        </p>
       </div>
-    </div>
+
+      {/* Main Content */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Input Section */}
+        <Card className="border-border bg-card">
+          <CardHeader>
+            <CardTitle className="text-xl font-semibold text-card-foreground">
+              Original Text
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="text-input" className="text-sm font-medium text-muted-foreground">
+                Enter your text here
+              </Label>
+              <textarea
+                id="text-input"
+                className="w-full min-h-[260px] lg:min-h-[340px] p-4 border border-input bg-background rounded-lg resize-y outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring text-foreground placeholder:text-muted-foreground transition-colors motion-reduce:transition-none"
+                placeholder="Paste or type the text you want to rewrite here…"
+                value={inputText}
+                onChange={(e) => setInputText(e.target.value)}
+              />
+            </div>
+            
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <Button
+                type="button"
+                onClick={handleRewrite}
+                disabled={!inputText.trim() || isRewriting}
+                size="lg"
+                className="px-6"
+              >
+                {isRewriting ? (
+                  <>
+                    <div className="animate-spin motion-reduce:animate-none h-4 w-4 mr-2 border-2 border-primary-foreground border-t-transparent rounded-full" />
+                    Rewriting…
+                  </>
+                ) : (
+                  <>
+                    <IconPencil aria-hidden="true" className="h-4 w-4 mr-2" />
+                    Rewrite
+                  </>
+                )}
+              </Button>
+              {inputText && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={handleClear}
+                  disabled={isRewriting}
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Output Section */}
+        <Card className="border-border bg-card">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-xl font-semibold text-card-foreground">
+              Rewritten Text
+            </CardTitle>
+            {showResult && rewrittenText && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopy}
+                aria-label="Copy rewritten text"
+              >
+                {copied ? (
+                  <>
+                    <IconCheck aria-hidden="true" className="h-4 w-4" />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <IconCopy aria-hidden="true" className="h-4 w-4" />
+                    Copy
+                  </>
+                )}
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {error && (
+              <div role="alert" className="p-4 border border-destructive/20 bg-destructive/10 rounded-lg text-destructive text-sm">
+                {error}
+              </div>
+            )}
+
+            {showResult && rewrittenText && (
+              <div className="space-y-2">
+                <Label className="text-sm font-medium text-muted-foreground">
+                  AI-Enhanced Version
+                </Label>
+                <div className="p-4 border border-primary/20 bg-primary/5 rounded-lg min-h-[260px] lg:min-h-[340px]">
+                  <p className="text-base text-foreground leading-relaxed whitespace-pre-wrap">
+                    {rewrittenText}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {!showResult && !error && !isRewriting && (
+              <div className="flex items-center justify-center min-h-[260px] lg:min-h-[340px] text-muted-foreground">
+                <div className="text-center space-y-2">
+                  <IconPencil aria-hidden="true" className="h-12 w-12 mx-auto opacity-50" />
+                  <p>Your rewritten text will appear here</p>
+                </div>
+              </div>
+            )}
+
+            {isRewriting && (
+              <div role="status" aria-live="polite" className="flex items-center justify-center min-h-[260px] lg:min-h-[340px] text-muted-foreground">
+                <div className="text-center space-y-4">
+                  <div className="animate-spin motion-reduce:animate-none h-8 w-8 mx-auto border-2 border-primary border-t-transparent rounded-full" />
+                  <p>AI is rewriting your text…</p>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </main>
   );
 }
 

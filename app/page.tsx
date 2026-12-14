@@ -8,31 +8,25 @@ export default function Home() {
   const words: string = "decode your emotions, master your life.";
 
   return (
-    <div className="p-5 m-5">
-      <title>RaAI</title>
-      <main className="min-h-screen flex flex-col items-center justify-center mt-[-120] ">
+    <main className="min-h-[calc(100dvh-6rem)] flex flex-col items-center justify-center gap-6 px-4 py-12">
+      <h1 className="sr-only">Ra.AI</h1>
+      <div className="w-full max-w-4xl">
         <TextHoverEffect text="Ra.AI" />
-        <div className="flex justify-center w-full md:mt-[-90] sm:mt-20">
-          <TextGenerateEffect words={words} />
-        </div>
-      </main>
-      <div className="w-full flex justify-center mt-[-90]">
-        <div className="flex gap-4 mt-[-100] md:mt-0">
-          <Link href="/onboarding">
-            <Button
-              className="bg-accent text-accent-foreground hover:bg-accent/90"
-              aria-label="Get started"
-            >
-              Get started
-            </Button>
-          </Link>
-          <Button variant="ghost" aria-label="Learn more">
-            Learn more
-          </Button>
-        </div>
       </div>
-      <div className="w-full mt-4"></div>
-
-    </div>
+      <div className="flex justify-center w-full text-center">
+        <TextGenerateEffect words={words} />
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+        <Button
+          asChild
+          className="bg-accent text-accent-foreground hover:bg-accent/90"
+        >
+          <Link href="/onboarding">Get started</Link>
+        </Button>
+        <Button variant="ghost" asChild>
+          <Link href="/learnmore">Learn more</Link>
+        </Button>
+      </div>
+    </main>
   );
 }

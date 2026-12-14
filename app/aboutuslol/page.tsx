@@ -9,45 +9,48 @@ import { AnimatedTestimonials } from '@/components/ui/animated-testimonials'
 function AboutUs() {
     const weAre = [ 
         {
-            quote: "looking black in that hot dress",
+            quote: "Designing thoughtful, accessible experiences that make emotional self-reflection feel calm and approachable.",
             name: "Moksh Shah",
-            designation: "moxing it",
+            designation: "Product & Experience Design",
             src: mox.src,
         },
         {
       quote:
-        "The attention to detail and innovative features have completely transformed our workflow. This is exactly what we've been looking for.",
+        "Building responsive interfaces and interactive tools that help people track their emotional growth day by day.",
       name: "Aditya Parameswar",
-      designation: "Head of Web Dev at Gautam Tech Solutions",
+      designation: "Frontend Engineering",
       src: adi.src,
     },
     {
       quote:
-        "Implementation was seamless and the results exceeded our expectations. The platform's flexibility is remarkable.",
+        "Connecting adaptive AI coaching with practical daily habits so insights turn into real progress.",
       name: "Muaaz Shaikh",
-      designation: "3x Google SWE Interview Reject",
+      designation: "AI & Backend Systems",
       src: muaaz.src,
     },
     {
       quote:
-        "This solution has significantly improved our team's productivity. The intuitive interface makes complex tasks simple.",
+        "Focused on clarity, empathy, and reliable systems so every check-in feels effortless.",
       name: "Ethan Mathias",
-      designation: "15x Bumble Reject Streak  ",
+      designation: "Full-Stack Engineering",
       src: ethan.src,
     },
     {
       quote:
-        "Outstanding support and robust features. It's rare to find a product that delivers on all its promises.",
-      name: "Rajesh Codemarika",
-      designation: "Engineering Lead at Gupta Vada Pav",
+        "Crafting research-informed emotional intelligence workflows that support sustainable well-being.",
+      name: "Arnav",
+      designation: "Engineering & Research",
       src: arnav.src,
     },
   ];
 
   return (
-    <div>
+    <main className="py-12 px-4">
+        <h1 className="text-center text-3xl sm:text-4xl font-bold text-foreground mb-4">
+          Meet the Team
+        </h1>
         <AnimatedTestimonials testimonials={weAre}/>
-    </div>
+    </main>
   )
 }
 

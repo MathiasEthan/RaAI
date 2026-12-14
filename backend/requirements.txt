@@ -1,22 +1,25 @@
-langchain
-python-dotenv
-langchain_groq
-langchain_google_genai
-langchain_community
-pypdf
-faiss-cpu
-structlog
-PyMuPDF
-pandas
-streamlit
-langchain-core[tracing]
-fastapi
-uvicorn
-pydantic
-python-multipart
-motor
-authlib
-python-jose[cryptography]
-scikit-learn
-numpy
-jwt
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0.0
+python-multipart>=0.0.9
+requests>=2.31.0
+python-dotenv>=1.0.1
+
+# Optional dependencies for currently unused backend/ modules (auth, db, rag, core):
+# motor
+# pymongo
+# authlib
+# PyJWT
+# python-jose[cryptography]
+# pyyaml
+# structlog
+# langchain
+# langchain-core[tracing]
+# langchain_groq
+# langchain_google_genai
+# langchain_community
+# pypdf
+# faiss-cpu
+# PyMuPDF
+# numpy
+# scikit-learn

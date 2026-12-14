@@ -1,6 +1,6 @@
 "use client";
 import { useEffect } from "react";
-import { motion, stagger, useAnimate } from "motion/react";
+import { motion, stagger, useAnimate, useReducedMotion } from "motion/react";
 import { cn } from "@/lib/utils";
 
 export const TextGenerateEffect = ({
@@ -15,20 +15,23 @@ export const TextGenerateEffect = ({
   duration?: number;
 }) => {
   const [scope, animate] = useAnimate();
+  const prefersReducedMotion = useReducedMotion();
   const wordsArray = words.split(" ");
+
   useEffect(() => {
+    if (prefersReducedMotion) return;
     animate(
       "span",
       {
-        opacity: 1,
-        filter: filter ? "blur(0px)" : "none",
+        opacity: [0.35, 1],
+        filter: filter ? ["blur(4px)", "blur(0px)"] : "none",
       },
       {
         duration: duration ? duration : 1,
-        delay: stagger(0.2),
+        delay: stagger(0.08),
       }
     );
-  }, [animate, duration, filter]);
+  }, [animate, duration, filter, prefersReducedMotion]);
 
   const renderWords = () => {
     return (
@@ -37,10 +40,7 @@ export const TextGenerateEffect = ({
           return (
             <motion.span
               key={word + idx}
-              className="dark:text-white text-black opacity-0"
-              style={{
-                filter: filter ? "blur(10px)" : "none",
-              }}
+              className="text-foreground"
             >
               {word}{" "}
             </motion.span>
@@ -51,12 +51,8 @@ export const TextGenerateEffect = ({
   };
 
   return (
-    <div className={cn("font-bold", className)}>
-      <div className="mt-4">
-        <div className=" dark:text-white text-black text-2xl leading-snug tracking-wide">
-          {renderWords()}
-        </div>
-      </div>
+    <div className={cn("mt-4 text-foreground text-2xl font-bold leading-snug tracking-wide", className)}>
+      {renderWords()}
     </div>
   );
 };

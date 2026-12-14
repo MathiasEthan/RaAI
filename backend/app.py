@@ -6,48 +6,71 @@ import os
 from typing import List
 import requests
 import asyncio
+from dotenv import load_dotenv
 
-app = FastAPI()
+load_dotenv()
+
+app = FastAPI(title="Ra.AI Backend")
+
+allowed_origins_env = os.getenv("ALLOWED_ORIGINS", "*").strip()
+allowed_origins = (
+    ["*"]
+    if allowed_origins_env == "*"
+    else [o.strip() for o in allowed_origins_env.split(",") if o.strip()]
+)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials=allowed_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Get Gemini API Key from environment
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
-GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent"
+GEMINI_MODELS = [
+    "gemini-2.0-flash",
+    "gemini-1.5-flash",
+]
+
+
+def _post_gemini(model: str, api_key: str, prompt: str) -> str | None:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    payload = {"contents": [{"parts": [{"text": prompt}]}]}
+    response = requests.post(f"{url}?key={api_key}", json=payload, timeout=10)
+    if response.status_code == 200:
+        data = response.json()
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+    return None
+
 
 async def call_gemini(prompt: str):
     """Call Gemini API for real AI responses"""
-    if not GEMINI_API_KEY:
+    api_key = os.getenv("GEMINI_API_KEY", "")
+    if not api_key:
         return "Mock response: I'm here to help you with your emotional wellness journey."
-    
+
     try:
-        payload = {
-            "contents": [{"parts": [{"text": prompt}]}]
-        }
-        
-        response = requests.post(
-            f"{GEMINI_URL}?key={GEMINI_API_KEY}",
-            json=payload,
-            timeout=10
-        )
-        
-        if response.status_code == 200:
-            data = response.json()
-            return data["candidates"][0]["content"]["parts"][0]["text"]
-        else:
-            return "I'm here to support you. How are you feeling right now?"
-    except Exception as e:
+        for model in GEMINI_MODELS:
+            text = await asyncio.to_thread(_post_gemini, model, api_key, prompt)
+            if text:
+                return text
+        return "I'm here to support you. How are you feeling right now?"
+    except Exception:
         return "I understand you're reaching out. What's on your mind today?"
+
+
+@app.get("/")
+async def root():
+    return {"status": "ok", "service": "raai-backend"}
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "retriever_ready": True, "ai_enabled": bool(GEMINI_API_KEY)}
+    return {
+        "status": "ok",
+        "retriever_ready": True,
+        "ai_enabled": bool(os.getenv("GEMINI_API_KEY", "")),
+    }
 
 @app.get("/analytics/checkin/questions")
 async def get_questions():
@@ -75,6 +98,14 @@ async def submit_checkin(request: Request):
         "ema14": round(mood_index, 2),
         "zscore": 0.0,
         "flag": "SAFE"
+    }
+
+@app.get("/analytics/series")
+async def get_mood_series(user_id: str = "default", days: int = 30):
+    return {
+        "user_id": user_id,
+        "days": days,
+        "series": [],
     }
 
 @app.post("/ai/analyze-entry")
@@ -260,4 +291,5 @@ async def get_exercise(request: Request):
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    port = int(os.getenv("PORT", "8000"))
+    uvicorn.run(app, host="0.0.0.0", port=port)

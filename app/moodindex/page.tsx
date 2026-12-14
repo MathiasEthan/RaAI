@@ -1,33 +1,28 @@
 "use client";
 
 import React, { useState, useEffect, useRef, FormEvent, memo } from 'react';
-import { Loader2, Send } from 'lucide-react';
+import { IconLoader2, IconSend } from '@tabler/icons-react';
 import { cn } from "@/lib/utils";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { ScrollArea } from "@/components/ui/scrollarea";
+import { apiClient } from "@/lib/api";
 
 interface Message {
   id: string;
   text: string;
   senderId: string;
-  timestamp: Date;
+  timestamp: string;
 }
 
 const USER_ID = 'user123';
 const BOT_ID = 'bot';
-const BOT_GREETING: Message = {
-  id: '1',
-  text: 'Hello! How are you feeling today?',
-  senderId: BOT_ID,
-  timestamp: new Date(),
-};
 
 const ChatMessage = memo(({ message, isCurrentUser }: { message: Message; isCurrentUser: boolean }) => {
-  const senderName = isCurrentUser ? 'You' : message.senderId;
-  const avatarFallback = senderName.slice(0, 2).toUpperCase();
+  const senderName = isCurrentUser ? 'You' : 'Ra';
+  const avatarFallback = isCurrentUser ? 'YO' : 'RA';
 
   return (
     <div
@@ -46,13 +41,15 @@ const ChatMessage = memo(({ message, isCurrentUser }: { message: Message; isCurr
           "max-w-[80%] flex flex-col rounded-xl p-3",
           isCurrentUser
             ? "bg-primary text-primary-foreground rounded-br-none"
-            : "bg-muted text-muted-foreground rounded-bl-none"
+            : "bg-muted text-foreground rounded-bl-none"
         )}
       >
-        <p className="text-sm">{message.text}</p>
-        <p className="text-xs mt-1 self-end opacity-70">
-          {new Date(message.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-        </p>
+        <p className="text-sm whitespace-pre-wrap">{message.text}</p>
+        {message.timestamp && (
+          <p className="text-xs mt-1 self-end opacity-70">
+            {message.timestamp}
+          </p>
+        )}
       </div>
       {isCurrentUser && (
         <Avatar className="h-8 w-8">
@@ -64,23 +61,33 @@ const ChatMessage = memo(({ message, isCurrentUser }: { message: Message; isCurr
 });
 ChatMessage.displayName = 'ChatMessage';
 
+const formatNow = () =>
+  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
 const MoodIndex = () => {
-  const [messages, setMessages] = useState<Message[]>([BOT_GREETING]);
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      id: '1',
+      text: 'Hello! How are you feeling today?',
+      senderId: BOT_ID,
+      timestamp: '',
+    },
+  ]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const lastMessage = messages[messages.length - 1];
-    // Only scroll down if the last message was from the current user.
-    // This prevents the view from scrolling down on a bot response.
-    if (lastMessage?.senderId === USER_ID) {
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
+    setMessages((prev) =>
+      prev.map((m, idx) =>
+        idx === 0 && !m.timestamp ? { ...m, timestamp: formatNow() } : m
+      )
+    );
+  }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
-
-
 
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
@@ -90,7 +97,7 @@ const MoodIndex = () => {
       id: Date.now().toString(),
       text: input,
       senderId: USER_ID,
-      timestamp: new Date(),
+      timestamp: formatNow(),
     };
   
     setMessages((prev) => [...prev, newMessage]);
@@ -99,23 +106,13 @@ const MoodIndex = () => {
     setLoading(true);
   
     try {
-      // Call your backend API
-      const response = await fetch('http://localhost:8000/chat/mood', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: currentInput,
-          session_id: 'mood_chat_session'
-        })
-      });
-  
-      const data = await response.json();
+      const data = await apiClient.chatMood(currentInput, 'mood_chat_session');
       
       const botResponse: Message = {
         id: (Date.now() + 1).toString(),
         text: data.response || "I'm here to listen and support you.",
         senderId: BOT_ID,
-        timestamp: new Date(),
+        timestamp: formatNow(),
       };
       
       setMessages((prev) => [...prev, botResponse]);
@@ -125,7 +122,7 @@ const MoodIndex = () => {
         id: (Date.now() + 1).toString(),
         text: "I'm having trouble connecting right now, but I want you to know that your feelings matter and support is available.",
         senderId: BOT_ID,
-        timestamp: new Date(),
+        timestamp: formatNow(),
       };
       setMessages((prev) => [...prev, fallbackResponse]);
     } finally {
@@ -134,14 +131,14 @@ const MoodIndex = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-4xl">
+    <main className="container mx-auto px-4 py-8 max-w-4xl">
       <div className="w-full flex flex-col rounded-xl shadow-md bg-card border">
         <div className="bg-muted/50 p-4 rounded-t-xl border-b">
-          <h1 className="text-lg font-semibold text-center">Mood Journal</h1>
+          <h1 className="text-lg font-semibold text-center">Mood Chat</h1>
         </div>
-        <div className="flex-1 p-4 min-h-[400px] max-h-[600px] overflow-hidden">
-          <ScrollArea className="h-full">
-            <div className="flex flex-col space-y-4 pr-4">
+        <div className="p-4">
+          <ScrollArea className="h-[460px]">
+            <div className="flex flex-col space-y-4 pr-3">
               {messages.map((msg) => (
                 <ChatMessage key={msg.id} message={msg} isCurrentUser={msg.senderId === USER_ID} />
               ))}
@@ -152,19 +149,20 @@ const MoodIndex = () => {
         <div className="p-4 border-t">
           <form onSubmit={handleSendMessage} className="flex w-full items-center space-x-2">
             <Input
-              placeholder="Type your message..."
+              aria-label="Mood chat message"
+              placeholder="Type your message…"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               disabled={loading}
               className="flex-1"
             />
-            <Button size="icon" type="submit" disabled={loading || input.trim() === ''} className="flex-shrink-0">
-              {loading ? <Loader2 className="animate-spin" /> : <Send size={20} />}
+            <Button size="icon" type="submit" disabled={loading || input.trim() === ''} aria-label="Send message" className="flex-shrink-0">
+              {loading ? <IconLoader2 aria-hidden="true" className="animate-spin motion-reduce:animate-none" /> : <IconSend aria-hidden="true" size={20} />}
             </Button>
           </form>
         </div>
       </div>
-    </div>
+    </main>
   );
 };
 
